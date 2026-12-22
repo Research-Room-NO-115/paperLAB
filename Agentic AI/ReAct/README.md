@@ -27,3 +27,31 @@ The history of one run and memory shared across runs have different lifetimes. T
 | How can the system track the origin and permitted readers of a value? | Debenedetti et al., *Defeating Prompt Injections by Design* (CaMeL), §§3 and 5. [PDF](Defeating%20Prompt%20Injections%20by%20Design.pdf) |
 | Which decisions and arguments may depend on particular sources? | Costa et al., *Securing AI Agents with Information-Flow Control* (Fides), §§4–5. [PDF](Securing%20AI%20Agents%20with%20Information-Flow%20Control.pdf) |
 | How can the host intervene when a proposed action would violate a rule? | Wang, Poskitt, and Sun, *AgentSpec*, §§3–5. [PDF](Customizable%20Runtime%20Enforcement%20for%20Safe%20and%20Reliable%20LLM%20Agents.pdf) |
+
+## 1. How can we check an observation’s accuracy and provenance?
+
+Suppose the calendar tool returns a Friday event whose description says “Thursday at 2.” **Provenance** asks who supplied each value and how it reached the agent. **Accuracy** asks which value describes the meeting as it stands now. An authenticated calendar response answers part of the first question. People can mistype dates in the calendar, and an authentic response can come from an old revision.
+
+In CaMeL, a privileged model plans from the trusted user request. A quarantined model with no tools of its own can extract structured fields from untrusted text. The interpreter associates values with *capabilities*, including provenance and permitted readers, and evaluates policy when a tool is called. In Fides, *integrity labels* track which inputs influenced a value or decision. *Confidentiality labels* track who may receive the result. A summary derived from an organizer’s description still depends on that description. Neither system establishes whether a meeting date is factually correct. [CaMeL, §§5.1–5.4](Defeating%20Prompt%20Injections%20by%20Design.pdf) · [Fides, §§4.1–4.3](Securing%20AI%20Agents%20with%20Information-Flow%20Control.pdf)
+
+**Applying these ideas to the agenda**
+
+1. At the tool boundary, associate the response with the request, account, event ID, revision, and retrieval time. Let the connector identify the source. A source name written inside the description is itself a claim.
+2. Keep field-level provenance. The calendar service supplied the event’s start-time field. The organizer wrote the description. If the agent extracts “Thursday at 2,” retain a reference to the description and its revision. A valid date format establishes only that the value can be parsed.
+3. Check the fact against the current event record, including the time zone, cancellation status, and which recurring instance was requested. Two summaries copied from the same description provide only one source of evidence.
+4. If the current record and the organizer’s note still disagree, surface the two dates and ask the organizer or user to resolve them. A provisional draft can leave the time open. Preserve the discrepancy so the next run can see why the time was omitted.
+
+## 2. How can we prevent tampering with agent memory?
+
+A lab assistant may retrieve last week’s reminder because it resembles today’s task. That record can contain useful wording and an obsolete recipient list. If the assistant treats the retrieved example as standing permission, one faulty entry can influence many later runs. This matters even with a fixed model. Retrieval-augmented generation (RAG) brings stored material into the model’s context at request time.
+
+AgentPoison studies that persistence across a driving agent, a question-answering agent, and a healthcare agent. On ReAct-StrategyQA with the ChatGPT and contrastive-retriever configuration, Table 1 reports ordinary accuracy of 66.7% in the baseline and 65.7% with AgentPoison. A routine accuracy check could look reassuring while a subset of requests was affected. Table 4 shows that the two evaluated input defenses left substantial residual risk. The following storage controls are design recommendations motivated by that evidence. [AgentPoison, §4, Tables 1 and 4](Poisoning%20Memory.pdf)
+
+| Stage | What the reading-group assistant should do |
+| --- | --- |
+| Admit a write | Give the agent a per-user scratch area. Require an authenticated, authorized editor to promote entries into a shared collection. Record the source, writer, scope, revision, and review status. Keep permissions in the access-control system. |
+| Retrieve | Filter by the current user, collection, and review status before choosing similar records. Carry the record ID and source labels into the result. A similarity score measures relevance and can rank an obsolete record first. |
+| Use | Reuse the wording of a prior reminder if appropriate. Resolve the current meeting and user permissions afresh. A retrieved sentence reporting that someone once approved sending has no authority over this task. |
+| Recover | Revoke the suspect revision, remove it from retrieval indexes and caches, and trace summaries derived from it. Restore from a reviewed version. Check that the old record is excluded from a fresh search and that unaffected notes remain available. |
+
+**Check your understanding.** A read-only memory store prevents the agent from writing. Can it safely trust everything retrieved? The store may already contain an incorrect import. Restricting writes protects one boundary. Provenance at import and access checks at retrieval cover different ones.
