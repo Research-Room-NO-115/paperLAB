@@ -2,6 +2,8 @@
 
 A personal reading library of research papers and technical documents on agentic AI, large language models, and neural networks.
 
+The [ReAct study guide](Agentic%20AI/ReAct/README.md) follows one task through the agent loop, observation checks, memory integrity, action authorization, and error containment.
+
 | Paper Title | Keywords | Publication Date and Journal / Venue | Repository Link |
 | --- | --- | --- | --- |
 | Agent-to-Agent (A2A) Protocol: The Future of Autonomous Multi-Agent Systems | Agent interoperability; multi-agent systems; A2A; Model Context Protocol; Agent Cards; JSON-RPC | Date not stated; technical overview, with no journal or publication venue stated. | [PDF](Agentic%20AI/Agent-to-Agent%20%28A2A%29%20Protocol%20-%20The%20Future%20of%20Autonomous%20Multi-Agent%20Systems.pdf) |
